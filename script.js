@@ -1,10 +1,35 @@
+
 /* ==========================================================================
    Karthikeyan M. — Portfolio Interactivity
-   Vanilla JavaScript (no external libraries)
+   Vanilla JavaScript + Supabase Backend
    ========================================================================== */
 
 (function () {
   "use strict";
+
+  /* ------------------------------------------------------------------------
+     Supabase Backend Connection
+     ------------------------------------------------------------------------ */
+
+  const SUPABASE_URL = "https://ecdontdvkrvsgjwmwcoc.supabase.co";
+
+  // Replace this placeholder with your existing Supabase publishable key.
+  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+  let supabaseClient = null;
+
+  if (window.supabase && window.supabase.createClient) {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+  } else {
+    console.error("Supabase library not loaded. Check your index.html.");
+  }
+
+  /* ------------------------------------------------------------------------
+     Common Elements & Toast Notification
+     ------------------------------------------------------------------------ */
 
   const header = document.getElementById("site-header");
   const navToggle = document.getElementById("nav-toggle");
@@ -17,24 +42,31 @@
 
   function showToast(message) {
     if (!toastEl) return;
+
     toastEl.textContent = message;
     toastEl.hidden = false;
+
     window.clearTimeout(toastTimer);
+
     toastTimer = window.setTimeout(function () {
       toastEl.hidden = true;
     }, 3200);
   }
 
   /* ------------------------------------------------------------------------
-     Header Scroll Styling & Active Nav Link Highlighting
+     Header Scroll Styling & Active Navigation
      ------------------------------------------------------------------------ */
+
   function updateHeaderState() {
     if (header) {
       header.classList.toggle("scrolled", window.scrollY > 24);
     }
   }
 
-  window.addEventListener("scroll", updateHeaderState, { passive: true });
+  window.addEventListener("scroll", updateHeaderState, {
+    passive: true
+  });
+
   updateHeaderState();
 
   function setActiveNav(id) {
@@ -67,8 +99,10 @@
   /* ------------------------------------------------------------------------
      Mobile Navigation Drawer
      ------------------------------------------------------------------------ */
+
   function closeMenu() {
     if (!siteNav || !navToggle) return;
+
     siteNav.classList.remove("open");
     navToggle.setAttribute("aria-expanded", "false");
     navToggle.setAttribute("aria-label", "Open navigation menu");
@@ -77,6 +111,7 @@
   if (navToggle && siteNav) {
     navToggle.addEventListener("click", function () {
       const isOpen = siteNav.classList.toggle("open");
+
       navToggle.setAttribute("aria-expanded", String(isOpen));
       navToggle.setAttribute(
         "aria-label",
@@ -102,14 +137,21 @@
   /* ------------------------------------------------------------------------
      Scroll Reveal Animations
      ------------------------------------------------------------------------ */
-  const revealItems = Array.from(document.querySelectorAll(".reveal"));
+
+  const revealItems = Array.from(
+    document.querySelectorAll(".reveal")
+  );
+
   const prefersReducedMotion =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-    revealItems.forEach(function (el) {
-      el.classList.add("is-visible");
+  if (
+    prefersReducedMotion ||
+    !("IntersectionObserver" in window)
+  ) {
+    revealItems.forEach(function (element) {
+      element.classList.add("is-visible");
     });
   } else {
     const revealObserver = new IntersectionObserver(
@@ -121,19 +163,28 @@
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      {
+        threshold: 0.12,
+        rootMargin: "0px 0px -40px 0px"
+      }
     );
 
-    revealItems.forEach(function (el) {
-      revealObserver.observe(el);
+    revealItems.forEach(function (element) {
+      revealObserver.observe(element);
     });
   }
 
   /* ------------------------------------------------------------------------
-     Subtle Neural Network Canvas in Hero Profile Card
+     Neural Network Canvas Animation
      ------------------------------------------------------------------------ */
+
   const canvas = document.getElementById("neural-canvas");
-  if (canvas && canvas.getContext && !prefersReducedMotion) {
+
+  if (
+    canvas &&
+    canvas.getContext &&
+    !prefersReducedMotion
+  ) {
     const ctx = canvas.getContext("2d");
     const width = canvas.width;
     const height = canvas.height;
@@ -142,8 +193,12 @@
       return {
         x: ((index * 73) % (width - 40)) + 20,
         y: ((index * 47) % (height - 40)) + 20,
-        vx: (index % 2 === 0 ? 1 : -1) * (0.18 + (index % 3) * 0.08),
-        vy: (index % 3 === 0 ? -1 : 1) * (0.15 + (index % 4) * 0.06),
+        vx:
+          (index % 2 === 0 ? 1 : -1) *
+          (0.18 + (index % 3) * 0.08),
+        vy:
+          (index % 3 === 0 ? -1 : 1) *
+          (0.15 + (index % 4) * 0.06),
         r: 2 + (index % 2)
       };
     });
@@ -153,6 +208,7 @@
 
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
+
         a.x += a.vx;
         a.y += a.vy;
 
@@ -161,29 +217,31 @@
 
         for (let j = i + 1; j < nodes.length; j++) {
           const b = nodes[j];
+
           const dx = a.x - b.x;
           const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
+          const distance = Math.hypot(dx, dy);
 
-          if (dist < 105) {
-            const alpha = (1 - dist / 105) * 0.28;
+          if (distance < 105) {
+            const alpha = (1 - distance / 105) * 0.28;
+
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = "rgba(56, 189, 248, " + alpha.toFixed(3) + ")";
+            ctx.strokeStyle =
+              "rgba(56, 189, 248, " + alpha.toFixed(3) + ")";
             ctx.lineWidth = 1;
             ctx.stroke();
           }
         }
       }
 
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
+      nodes.forEach(function (node) {
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(96, 165, 250, 0.72)";
         ctx.fill();
-      }
+      });
 
       window.requestAnimationFrame(drawNetwork);
     }
@@ -192,24 +250,34 @@
   }
 
   /* ------------------------------------------------------------------------
-     Skills Category Filter Tabs
+     Skills Category Filter
      ------------------------------------------------------------------------ */
-  const filterBtns = Array.from(document.querySelectorAll(".filter-btn"));
-  const skillCards = Array.from(document.querySelectorAll(".skill-card"));
+
+  const filterBtns = Array.from(
+    document.querySelectorAll(".filter-btn")
+  );
+
+  const skillCards = Array.from(
+    document.querySelectorAll(".skill-card")
+  );
 
   filterBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
       const category = btn.getAttribute("data-filter");
 
-      filterBtns.forEach(function (b) {
-        const active = b === btn;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", String(active));
+      filterBtns.forEach(function (button) {
+        const active = button === btn;
+
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
       });
 
       skillCards.forEach(function (card) {
-        const cardCat = card.getAttribute("data-category");
-        const shouldShow = category === "all" || cardCat === category;
+        const cardCategory = card.getAttribute("data-category");
+
+        const shouldShow =
+          category === "all" || cardCategory === category;
+
         card.classList.toggle("hidden-skill", !shouldShow);
       });
     });
@@ -218,6 +286,7 @@
   /* ------------------------------------------------------------------------
      Project Details Modal
      ------------------------------------------------------------------------ */
+
   const projectData = {
     osteoporosis: {
       category: "Healthcare AI & Explainability",
@@ -230,8 +299,15 @@
         "Explainable AI (XAI) layer to highlight key factors influencing individual predictions.",
         "Focused on interpretability and clear communication of model outputs."
       ],
-      tags: ["Python", "Machine Learning", "Explainable AI (XAI)", "Scikit-learn", "Pandas"]
+      tags: [
+        "Python",
+        "Machine Learning",
+        "Explainable AI (XAI)",
+        "Scikit-learn",
+        "Pandas"
+      ]
     },
+
     nanoclean: {
       category: "Applied AI & Analytics",
       title: "NanoClean AI",
@@ -243,7 +319,12 @@
         "Focuses on efficiency, reliability, and clear visualization of analytical outcomes.",
         "Explores scalable deep learning and automation concepts for real-world challenges."
       ],
-      tags: ["Artificial Intelligence", "Data Analytics", "Python", "Deep Learning"]
+      tags: [
+        "Artificial Intelligence",
+        "Data Analytics",
+        "Python",
+        "Deep Learning"
+      ]
     }
   };
 
@@ -255,18 +336,32 @@
   const modalTags = document.getElementById("modal-tags");
   const modalClose = document.getElementById("modal-close");
   const modalDismiss = document.getElementById("modal-dismiss");
+
   let lastFocusedEl = null;
 
   function openProjectModal(key) {
     const data = projectData[key];
-    if (!data || !modal) return;
+
+    if (
+      !data ||
+      !modal ||
+      !modalCategory ||
+      !modalTitle ||
+      !modalSummary ||
+      !modalHighlights ||
+      !modalTags
+    ) {
+      return;
+    }
 
     lastFocusedEl = document.activeElement;
+
     modalCategory.textContent = data.category;
     modalTitle.textContent = data.title;
     modalSummary.textContent = data.summary;
 
     modalHighlights.innerHTML = "";
+
     data.highlights.forEach(function (item) {
       const li = document.createElement("li");
       li.textContent = item;
@@ -274,6 +369,7 @@
     });
 
     modalTags.innerHTML = "";
+
     data.tags.forEach(function (tagText) {
       const span = document.createElement("span");
       span.className = "tag";
@@ -283,26 +379,40 @@
 
     modal.hidden = false;
     document.body.style.overflow = "hidden";
+
     if (modalClose) modalClose.focus();
   }
 
   function closeProjectModal() {
     if (!modal || modal.hidden) return;
+
     modal.hidden = true;
     document.body.style.overflow = "";
-    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+
+    if (
+      lastFocusedEl &&
+      typeof lastFocusedEl.focus === "function"
+    ) {
       lastFocusedEl.focus();
     }
   }
 
-  document.querySelectorAll(".project-detail-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      openProjectModal(btn.getAttribute("data-project"));
-    });
-  });
+  document.querySelectorAll(".project-detail-btn").forEach(
+    function (btn) {
+      btn.addEventListener("click", function () {
+        openProjectModal(btn.getAttribute("data-project"));
+      });
+    }
+  );
 
-  if (modalClose) modalClose.addEventListener("click", closeProjectModal);
-  if (modalDismiss) modalDismiss.addEventListener("click", closeProjectModal);
+  if (modalClose) {
+    modalClose.addEventListener("click", closeProjectModal);
+  }
+
+  if (modalDismiss) {
+    modalDismiss.addEventListener("click", closeProjectModal);
+  }
+
   if (modal) {
     modal.addEventListener("click", function (event) {
       if (event.target === modal) {
@@ -321,17 +431,50 @@
   /* ------------------------------------------------------------------------
      Resume Download Feedback
      ------------------------------------------------------------------------ */
-  document.querySelectorAll(".resume-trigger").forEach(function (link) {
-    link.addEventListener("click", function () {
-      showToast("Downloading Karthikeyan_M_Resume.pdf...");
-    });
-  });
+
+  document.querySelectorAll(".resume-trigger").forEach(
+    function (link) {
+      link.addEventListener("click", function () {
+        showToast("Downloading Karthikeyan_M_Resume.pdf...");
+      });
+    }
+  );
 
   /* ------------------------------------------------------------------------
-     Copy Buttons (LinkedIn & GitHub URLs)
+     Copy Buttons — LinkedIn, GitHub & Message Draft
      ------------------------------------------------------------------------ */
+
+  function fallbackCopy(text, successMsg) {
+    const temp = document.createElement("textarea");
+
+    temp.value = text;
+    temp.setAttribute("readonly", "");
+    temp.style.position = "absolute";
+    temp.style.left = "-9999px";
+
+    document.body.appendChild(temp);
+    temp.select();
+
+    try {
+      const copied = document.execCommand("copy");
+
+      if (copied) {
+        showToast(successMsg);
+      } else {
+        showToast("Copy failed. Please copy manually.");
+      }
+    } catch (error) {
+      showToast("Copy failed. Please copy the link manually.");
+    }
+
+    document.body.removeChild(temp);
+  }
+
   function copyText(text, successMsg) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
+    if (
+      navigator.clipboard &&
+      navigator.clipboard.writeText
+    ) {
       navigator.clipboard
         .writeText(text)
         .then(function () {
@@ -345,216 +488,193 @@
     }
   }
 
-  function fallbackCopy(text, successMsg) {
-    const temp = document.createElement("textarea");
-    temp.value = text;
-    temp.setAttribute("readonly", "");
-    temp.style.position = "absolute";
-    temp.style.left = "-9999px";
-    document.body.appendChild(temp);
-    temp.select();
-    try {
-      document.execCommand("copy");
-      showToast(successMsg);
-    } catch (err) {
-      showToast("Copy failed. Please copy the link manually.");
+  document.querySelectorAll(".copy-btn").forEach(
+    function (btn) {
+      btn.addEventListener("click", function () {
+        const value = btn.getAttribute("data-copy");
+
+        if (value) {
+          copyText(value, "Link copied to clipboard!");
+        }
+      });
     }
-    document.body.removeChild(temp);
-  }
-
-  document.querySelectorAll(".copy-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const value = btn.getAttribute("data-copy");
-      if (value) {
-        copyText(value, "Link copied to clipboard!");
-      }
-    });
-  });
-   
-/* ------------------------------------------------------------------------
-   Supabase Backend Connection
-   ------------------------------------------------------------------------ */
-
-const SUPABASE_URL = "https://ecdontdvkrvsgjwmwcoc.supabase.co";
-
-const SUPABASE_ANON_KEY = "sb_publishable_FY60JsT86PWaWLwXUhZrXg_LiLCLCjt";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
-
+  );
 
   /* ------------------------------------------------------------------------
-     Contact Form Validation & Local Confirmation
+     Contact Form Validation & Supabase Backend
      ------------------------------------------------------------------------ */
+
   const contactForm = document.getElementById("contact-form");
   const feedbackBox = document.getElementById("form-feedback");
   const feedbackText = document.getElementById("feedback-text");
   const copyDraftBtn = document.getElementById("copy-draft-btn");
+
   let lastDraftMessage = "";
 
   const fields = {
     name: {
       input: document.getElementById("contact-name"),
       error: document.getElementById("error-name"),
-      validate: function (val) {
-        if (!val.trim()) return "Please enter your name.";
-        if (val.trim().length < 2) return "Name should be at least 2 characters.";
+      validate: function (value) {
+        if (!value.trim()) return "Please enter your name.";
+        if (value.trim().length < 2) {
+          return "Name should be at least 2 characters.";
+        }
+        if (value.trim().length > 50) {
+          return "Name should not exceed 50 characters.";
+        }
         return "";
       }
     },
+
     email: {
       input: document.getElementById("contact-email"),
       error: document.getElementById("error-email"),
-      validate: function (val) {
-        if (!val.trim()) return "Please enter your email address.";
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim())) {
+      validate: function (value) {
+        if (!value.trim()) {
+          return "Please enter your email address.";
+        }
+
+        if (
+          !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim())
+        ) {
           return "Please enter a valid email address.";
         }
+
+        if (value.trim().length > 254) {
+          return "Email address is too long.";
+        }
+
         return "";
       }
     },
+
     subject: {
       input: document.getElementById("contact-subject"),
       error: document.getElementById("error-subject"),
-      validate: function (val) {
-        if (!val.trim()) return "Please add a short subject.";
+      validate: function (value) {
+        if (!value.trim()) {
+          return "Please add a short subject.";
+        }
+
+        if (value.trim().length > 100) {
+          return "Subject should not exceed 100 characters.";
+        }
+
         return "";
       }
     },
+
     message: {
       input: document.getElementById("contact-message"),
       error: document.getElementById("error-message"),
-      validate: function (val) {
-        if (!val.trim()) return "Please write a message.";
-        if (val.trim().length < 10) {
+      validate: function (value) {
+        if (!value.trim()) return "Please write a message.";
+
+        if (value.trim().length < 10) {
           return "Message should be at least 10 characters long.";
         }
+
+        if (value.trim().length > 1000) {
+          return "Message should not exceed 1000 characters.";
+        }
+
         return "";
       }
     }
   };
 
+  // Live field validation
   Object.keys(fields).forEach(function (key) {
     const field = fields[key];
+
     if (!field.input) return;
+
     field.input.addEventListener("input", function () {
-      const msg = field.validate(field.input.value);
-      field.error.textContent = msg;
-      field.input.classList.toggle("invalid", Boolean(msg));
-    });
-  });
-   
-if (contactForm) {
-  contactForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+      const errorMessage = field.validate(field.input.value);
 
-    let firstInvalid = null;
-    let hasErrors = false;
-
-    Object.keys(fields).forEach(function (key) {
-      const field = fields[key];
-      const msg = field.validate(field.input.value);
-
-      field.error.textContent = msg;
-      field.input.classList.toggle("invalid", Boolean(msg));
-
-      if (msg) {
-        hasErrors = true;
-        if (!firstInvalid) firstInvalid = field.input;
-      }
-    });
-
-    if (hasErrors) {
-      if (firstInvalid) firstInvalid.focus();
-      showToast("Please fix the highlighted fields.");
-      return;
-    }
-
-    const nameVal = fields.name.input.value.trim();
-    const emailVal = fields.email.input.value.trim();
-    const subjectVal = fields.subject.input.value.trim();
-    const messageVal = fields.message.input.value.trim();
-
-    const submitButton = contactForm.querySelector(
-      '[type="submit"]'
-    );
-
-    if (submitButton && submitButton.disabled) return;
-
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = "Sending...";
-    }
-
-    lastDraftMessage =
-      "Subject: " + subjectVal + "\n" +
-      "From: " + nameVal + " (" + emailVal + ")\n\n" +
-      messageVal;
-
-    try {
-      const { error } = await supabaseClient
-        .from("visitor_messages")
-        .insert([
-          {
-            name: nameVal,
-            email: emailVal,
-            subject: subjectVal,
-            message: messageVal
-          }
-        ]);
-
-      if (error) {
-        throw error;
+      if (field.error) {
+        field.error.textContent = errorMessage;
       }
 
-      feedbackText.textContent =
-        "Thank you, " + nameVal +
-        "! Your message has been successfully saved to our database. " +
-        "Your submitted message: " + messageVal;
-
-      feedbackBox.hidden = false;
-      contactForm.reset();
-
-      Object.keys(fields).forEach(function (key) {
-        fields[key].error.textContent = "";
-        fields[key].input.classList.remove("invalid");
-      });
-
-      showToast("Message saved successfully!");
-
-    } catch (error) {
-      console.error("Supabase error:", error);
-
-      showToast(
-        "Unable to save your message. Please try again."
+      field.input.classList.toggle(
+        "invalid",
+        Boolean(errorMessage)
       );
-
-    } finally {
-      if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.textContent = "Send Message";
-      }
-    }
+    });
   });
-}
 
-   
+  // Submit contact form to Supabase
+  if (contactForm) {
+    contactForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
 
- 
+      if (!supabaseClient) {
+        showToast("Database connection is unavailable.");
+        console.error("Supabase client was not initialized.");
+        return;
+      }
+
+      let firstInvalid = null;
+      let hasErrors = false;
+
+      // Validate all fields
+      Object.keys(fields).forEach(function (key) {
+        const field = fields[key];
+
+        if (!field.input) {
+          hasErrors = true;
+          console.error("Missing contact form field:", key);
+          return;
+        }
+
+        const errorMessage = field.validate(field.input.value);
+
+        if (field.error) {
+          field.error.textContent = errorMessage;
+        }
+
+        field.input.classList.toggle(
+          "invalid",
+          Boolean(errorMessage)
+        );
+
+        if (errorMessage) {
+          hasErrors = true;
+
+          if (!firstInvalid) {
+            firstInvalid = field.input;
+          }
+        }
       });
 
       if (hasErrors) {
         if (firstInvalid) firstInvalid.focus();
+
         showToast("Please fix the highlighted fields.");
         return;
       }
 
+      // Get cleaned field values
       const nameVal = fields.name.input.value.trim();
       const emailVal = fields.email.input.value.trim();
       const subjectVal = fields.subject.input.value.trim();
       const messageVal = fields.message.input.value.trim();
+
+      const submitButton = contactForm.querySelector(
+        '[type="submit"]'
+      );
+
+      if (submitButton && submitButton.disabled) return;
+
+      const originalButtonText = submitButton
+        ? submitButton.textContent
+        : "";
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
+      }
 
       lastDraftMessage =
         "Subject: " + subjectVal + "\n" +
@@ -562,31 +682,80 @@ if (contactForm) {
         messageVal;
 
       try {
-        const saved = JSON.parse(localStorage.getItem("portfolio_messages") || "[]");
-        saved.push({
-          name: nameVal,
-          email: emailVal,
-          subject: subjectVal,
-          message: messageVal,
-          createdAt: new Date().toISOString()
-        });
-        localStorage.setItem("portfolio_messages", JSON.stringify(saved.slice(-10)));
-      } catch (err) {
-        // Ignore storage restrictions
-      }
+        const { error } = await supabaseClient
+          .from("visitor_messages")
+          .insert([
+            {
+              name: nameVal,
+              email: emailVal,
+              subject: subjectVal,
+              message: messageVal
+            }
+          ]);
 
-      feedbackText.textContent =
-        "Thanks, " + nameVal + "! Your message was validated and saved locally. Copy it below to send via LinkedIn.";
-      feedbackBox.hidden = false;
-      contactForm.reset();
-      showToast("Message validated and prepared!");
+        if (error) {
+          throw error;
+        }
+
+        // Display successful submission feedback
+        if (feedbackText) {
+          feedbackText.textContent =
+            "Thank you, " + nameVal +
+            "! Your message has been successfully saved. " +
+            "Your submitted message: " + messageVal;
+        }
+
+        if (feedbackBox) {
+          feedbackBox.hidden = false;
+        }
+
+        // Clear form after successful database insertion
+        contactForm.reset();
+
+        Object.keys(fields).forEach(function (key) {
+          const field = fields[key];
+
+          if (field.error) {
+            field.error.textContent = "";
+          }
+
+          if (field.input) {
+            field.input.classList.remove("invalid");
+          }
+        });
+
+        showToast("Message saved successfully!");
+
+      } catch (error) {
+        console.error("Supabase submission error:", error);
+
+        showToast(
+          "Unable to save your message. Please try again."
+        );
+
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent =
+            originalButtonText || "Send Message";
+        }
+      }
     });
   }
+
+  /* ------------------------------------------------------------------------
+     Copy Contact Message Draft
+     ------------------------------------------------------------------------ */
 
   if (copyDraftBtn) {
     copyDraftBtn.addEventListener("click", function () {
       if (lastDraftMessage) {
-        copyText(lastDraftMessage, "Message copied to clipboard!");
+        copyText(
+          lastDraftMessage,
+          "Message copied to clipboard!"
+        );
+      } else {
+        showToast("Submit your message first to create a draft.");
       }
     });
   }
@@ -594,8 +763,13 @@ if (contactForm) {
   /* ------------------------------------------------------------------------
      Dynamic Footer Year
      ------------------------------------------------------------------------ */
+
   const yearEl = document.getElementById("current-year");
+
   if (yearEl) {
-    yearEl.textContent = String(Math.max(2027, new Date().getFullYear()));
+    yearEl.textContent = String(
+      Math.max(2027, new Date().getFullYear())
+    );
   }
+
 })();
