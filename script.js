@@ -14,7 +14,7 @@
   const SUPABASE_URL = "https://ecdontdvkrvsgjwmwcoc.supabase.co";
 
   // Replace this placeholder with your existing Supabase publishable key.
-  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+  const SUPABASE_ANON_KEY = sb_publishable_FY60JsT86PWaWLwXUhZrXg_LiLCLCjt;
 
   let supabaseClient = null;
 
