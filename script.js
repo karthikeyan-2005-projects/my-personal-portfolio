@@ -370,6 +370,20 @@
       }
     });
   });
+   
+/* ------------------------------------------------------------------------
+   Supabase Backend Connection
+   ------------------------------------------------------------------------ */
+
+const SUPABASE_URL = "https://ecdontdvkrvsgjwmwcoc.supabase.co";
+
+const SUPABASE_ANON_KEY = "sb_publishable_FY60JsT86PWaWLwXUhZrXg_LiLCLCjt";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
 
   /* ------------------------------------------------------------------------
      Contact Form Validation & Local Confirmation
@@ -431,22 +445,104 @@
       field.input.classList.toggle("invalid", Boolean(msg));
     });
   });
+   
+if (contactForm) {
+  contactForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
 
-  if (contactForm) {
-    contactForm.addEventListener("submit", function (event) {
-      event.preventDefault();
-      let firstInvalid = null;
-      let hasErrors = false;
+    let firstInvalid = null;
+    let hasErrors = false;
+
+    Object.keys(fields).forEach(function (key) {
+      const field = fields[key];
+      const msg = field.validate(field.input.value);
+
+      field.error.textContent = msg;
+      field.input.classList.toggle("invalid", Boolean(msg));
+
+      if (msg) {
+        hasErrors = true;
+        if (!firstInvalid) firstInvalid = field.input;
+      }
+    });
+
+    if (hasErrors) {
+      if (firstInvalid) firstInvalid.focus();
+      showToast("Please fix the highlighted fields.");
+      return;
+    }
+
+    const nameVal = fields.name.input.value.trim();
+    const emailVal = fields.email.input.value.trim();
+    const subjectVal = fields.subject.input.value.trim();
+    const messageVal = fields.message.input.value.trim();
+
+    const submitButton = contactForm.querySelector(
+      '[type="submit"]'
+    );
+
+    if (submitButton && submitButton.disabled) return;
+
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending...";
+    }
+
+    lastDraftMessage =
+      "Subject: " + subjectVal + "\n" +
+      "From: " + nameVal + " (" + emailVal + ")\n\n" +
+      messageVal;
+
+    try {
+      const { error } = await supabaseClient
+        .from("visitor_messages")
+        .insert([
+          {
+            name: nameVal,
+            email: emailVal,
+            subject: subjectVal,
+            message: messageVal
+          }
+        ]);
+
+      if (error) {
+        throw error;
+      }
+
+      feedbackText.textContent =
+        "Thank you, " + nameVal +
+        "! Your message has been successfully saved to our database. " +
+        "Your submitted message: " + messageVal;
+
+      feedbackBox.hidden = false;
+      contactForm.reset();
 
       Object.keys(fields).forEach(function (key) {
-        const field = fields[key];
-        const msg = field.validate(field.input.value);
-        field.error.textContent = msg;
-        field.input.classList.toggle("invalid", Boolean(msg));
-        if (msg) {
-          hasErrors = true;
-          if (!firstInvalid) firstInvalid = field.input;
-        }
+        fields[key].error.textContent = "";
+        fields[key].input.classList.remove("invalid");
+      });
+
+      showToast("Message saved successfully!");
+
+    } catch (error) {
+      console.error("Supabase error:", error);
+
+      showToast(
+        "Unable to save your message. Please try again."
+      );
+
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Message";
+      }
+    }
+  });
+}
+
+   
+
+ 
       });
 
       if (hasErrors) {
